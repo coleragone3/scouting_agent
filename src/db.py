@@ -44,7 +44,7 @@ def load_batting_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAULT_YEAR
 
     # Register the DataFrame and create the table
     conn.register("batting_df", df)
-    conn.execute("CREATE TABLE batting_stats AS SELECT * FROM batting_df")
+    conn.execute("CREATE TABLE batting_stats AS SELECT * FROM batting_df").fetchall()
     conn.unregister("batting_df")
 
     count = conn.execute("SELECT COUNT(*) FROM batting_stats").fetchone()[0]
@@ -68,7 +68,7 @@ def load_pitching_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAULT_YEA
     df = pyb.pitching_stats(year)
 
     conn.register("pitching_df", df)
-    conn.execute("CREATE TABLE pitching_stats AS SELECT * FROM pitching_df")
+    conn.execute("CREATE TABLE pitching_stats AS SELECT * FROM pitching_df").fetchall()
     conn.unregister("pitching_df")
 
     count = conn.execute("SELECT COUNT(*) FROM pitching_stats").fetchone()[0]
@@ -99,7 +99,7 @@ def load_stadiums(conn: duckdb.DuckDBPyConnection) -> int:
             timezone VARCHAR,
             roof_type VARCHAR
         )
-    """)
+    """).fetchall()
 
     for abbr, info in STADIUMS.items():
         conn.execute(
@@ -114,7 +114,7 @@ def load_stadiums(conn: duckdb.DuckDBPyConnection) -> int:
                 info["timezone"],
                 info["roof_type"],
             ],
-        )
+        ).fetchall()
 
     count = conn.execute("SELECT COUNT(*) FROM stadiums").fetchone()[0]
     print(f"Loaded {count} stadium records")
@@ -212,7 +212,7 @@ def load_game_schedule(
             precipitation_in DOUBLE,
             is_outdoor BOOLEAN
         )
-    """)
+    """).fetchall()
 
     # Track unique games to avoid duplicates (each game appears for both teams)
     seen_games = set()
@@ -309,7 +309,7 @@ def load_game_schedule(
                     weather["precipitation_in"] if weather else None,
                     is_outdoor,
                 ],
-            )
+            ).fetchall()
             games_loaded += 1
 
     count = conn.execute("SELECT COUNT(*) FROM games").fetchone()[0]
@@ -349,7 +349,7 @@ def load_game_batting_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAULT
             SLG DOUBLE,
             PRIMARY KEY (game_id, team, player_name)
         )
-    """)
+    """).fetchall()
 
     total_rows = 0
 
@@ -412,7 +412,7 @@ def load_game_batting_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAULT
                     float(log.get("OBP", 0)) if log.get("OBP") else None,
                     float(log.get("SLG", 0)) if log.get("SLG") else None,
                 ],
-            )
+            ).fetchall()
             total_rows += 1
 
     count = conn.execute("SELECT COUNT(*) FROM game_batting").fetchone()[0]
@@ -449,7 +449,7 @@ def load_game_pitching_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAUL
             ERA DOUBLE,
             PRIMARY KEY (game_id, team, player_name)
         )
-    """)
+    """).fetchall()
 
     total_rows = 0
 
@@ -507,7 +507,7 @@ def load_game_pitching_stats(conn: duckdb.DuckDBPyConnection, year: int = DEFAUL
                     int(log.get("HR", 0)) if log.get("HR") else 0,
                     float(log.get("ERA", 0)) if log.get("ERA") else None,
                 ],
-            )
+            ).fetchall()
             total_rows += 1
 
     count = conn.execute("SELECT COUNT(*) FROM game_pitching").fetchone()[0]
