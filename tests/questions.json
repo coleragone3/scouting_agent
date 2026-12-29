@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "category": "lookup",
+    "question": "What was Juan Soto's OBP in 2024?",
+    "expected_type": "number",
+    "expected_patterns": ["0.4", "OBP"],
+    "notes": "Soto had an elite OBP around .400"
+  },
+  {
+    "id": 2,
+    "category": "lookup",
+    "question": "How many home runs did Aaron Judge hit in 2024?",
+    "expected_type": "number",
+    "expected_patterns": ["5[0-9]", "HR", "home run"],
+    "notes": "Judge hit 50+ HR"
+  },
+  {
+    "id": 3,
+    "category": "lookup",
+    "question": "What was Shohei Ohtani's batting average in 2024?",
+    "expected_type": "number",
+    "expected_patterns": ["0.3", "AVG", "batting average"],
+    "notes": "Ohtani hit around .310"
+  },
+  {
+    "id": 4,
+    "category": "lookup",
+    "question": "How many strikeouts did Tarik Skubal record in 2024?",
+    "expected_type": "number",
+    "expected_patterns": ["2[0-9][0-9]", "strikeout", "K"],
+    "notes": "Skubal led AL in strikeouts with 200+"
+  },
+  {
+    "id": 5,
+    "category": "lookup",
+    "question": "What was Corbin Burnes's ERA in 2024?",
+    "expected_type": "number",
+    "expected_patterns": ["[23]\\.[0-9]", "ERA"],
+    "notes": "Burnes had a solid ERA around 2.5-3.0"
+  },
+  {
+    "id": 6,
+    "category": "comparison",
+    "question": "Who had more WAR in 2024, Aaron Judge or Shohei Ohtani?",
+    "expected_type": "comparison",
+    "expected_patterns": ["Judge|Ohtani", "WAR", "[89]\\.[0-9]|10\\.[0-9]"],
+    "notes": "Both had elite WAR, Judge slightly higher"
+  },
+  {
+    "id": 7,
+    "category": "comparison",
+    "question": "Compare Mookie Betts and Trea Turner's stolen bases in 2024.",
+    "expected_type": "comparison",
+    "expected_patterns": ["Betts|Turner", "stolen base|SB"],
+    "notes": "Both have speed, comparison should show SB numbers"
+  },
+  {
+    "id": 8,
+    "category": "comparison",
+    "question": "Who was the better pitcher in 2024, Zack Wheeler or Chris Sale?",
+    "expected_type": "comparison",
+    "expected_patterns": ["Wheeler|Sale", "ERA|WHIP|WAR"],
+    "notes": "Both were excellent, should cite stats"
+  },
+  {
+    "id": 9,
+    "category": "comparison",
+    "question": "Between Corey Seager and Bobby Witt Jr., who had the higher OPS in 2024?",
+    "expected_type": "comparison",
+    "expected_patterns": ["Seager|Witt", "OPS", "0\\.[89]"],
+    "notes": "Both elite hitters"
+  },
+  {
+    "id": 10,
+    "category": "aggregation",
+    "question": "Who led the American League in home runs in 2024?",
+    "expected_type": "leaderboard",
+    "expected_patterns": ["Judge", "5[0-9]", "home run|HR"],
+    "notes": "Aaron Judge led AL in HR"
+  },
+  {
+    "id": 11,
+    "category": "aggregation",
+    "question": "Which pitcher had the most wins in MLB in 2024?",
+    "expected_type": "leaderboard",
+    "expected_patterns": ["[12][0-9]", "win"],
+    "notes": "Should identify the wins leader"
+  },
+  {
+    "id": 12,
+    "category": "aggregation",
+    "question": "Who had the lowest ERA among qualified starters in 2024?",
+    "expected_type": "leaderboard",
+    "expected_patterns": ["[12]\\.[0-9]", "ERA"],
+    "notes": "Should find lowest ERA starter"
+  },
+  {
+    "id": 13,
+    "category": "aggregation",
+    "question": "List the top 5 players by WAR in 2024.",
+    "expected_type": "leaderboard",
+    "expected_patterns": ["Judge|Ohtani|Soto", "WAR", "[89]\\.[0-9]|10"],
+    "notes": "Should list multiple elite players"
+  },
+  {
+    "id": 14,
+    "category": "unanswerable",
+    "question": "How did Mike Trout perform in college?",
+    "expected_type": "limitation",
+    "expected_patterns": ["don't have|no data|can't answer|not available|only.*MLB|only.*2024|minor league|college"],
+    "notes": "Trout was drafted out of high school, no college stats exist. Agent should note data limitations."
+  },
+  {
+    "id": 15,
+    "category": "unanswerable",
+    "question": "What are Julio Rodriguez's projected stats for 2025?",
+    "expected_type": "limitation",
+    "expected_patterns": ["don't have|no data|can't|projection|only.*2024|future"],
+    "notes": "Agent should note it only has 2024 data, no projections"
+  }
+]
