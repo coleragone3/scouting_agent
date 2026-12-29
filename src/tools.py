@@ -39,8 +39,12 @@ TOOL_SCHEMAS = [
             "name": "run_sql",
             "description": """Run a read-only SQL query against the baseball stats database.
 Available tables:
-- batting_stats: Contains batting statistics (Name, Team, G, AB, PA, H, HR, R, RBI, SB, BB, SO, AVG, OBP, SLG, OPS, WAR, etc.)
-- pitching_stats: Contains pitching statistics (Name, Team, W, L, ERA, G, GS, IP, H, R, ER, HR, BB, SO, WHIP, WAR, etc.)
+- batting_stats: Season batting totals (Name, Team, G, AB, PA, H, HR, R, RBI, SB, BB, SO, AVG, OBP, SLG, OPS, WAR, etc.)
+- pitching_stats: Season pitching totals (Name, Team, W, L, ERA, G, GS, IP, H, R, ER, HR, BB, SO, WHIP, WAR, etc.)
+- stadiums: Stadium metadata (team_abbr, team_name, stadium_name, city, latitude, longitude, timezone, roof_type)
+- games: Game schedule with weather (game_id, game_date, day_of_week, home_team, away_team, day_night, temperature_f, wind_speed_mph, wind_direction, precipitation_in, is_outdoor)
+- game_batting: Team batting by game (game_id, team, game_date, player_name, AB, R, H, RBI, BB, SO, HR, SB, AVG, OBP, SLG)
+- game_pitching: Team pitching by game (game_id, team, game_date, player_name, IP, H, R, ER, BB, SO, HR, ERA)
 
 Use this for leaderboards, filtering, aggregations, or any complex queries.""",
             "parameters": {
@@ -83,6 +87,60 @@ Use this for leaderboards, filtering, aggregations, or any complex queries.""",
                     }
                 },
                 "required": ["player1", "player2", "stat_type", "metrics"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "analyze_weather_performance",
+            "description": "Analyze team batting or pitching performance by weather conditions. Returns stats split by temperature ranges, precipitation, or wind. Only includes outdoor stadium games.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "team": {
+                        "type": "string",
+                        "description": "Team abbreviation (e.g., 'NYY', 'LAD', 'BOS')"
+                    },
+                    "stat_type": {
+                        "type": "string",
+                        "enum": ["batting", "pitching"],
+                        "description": "Type of stats to analyze"
+                    },
+                    "condition": {
+                        "type": "string",
+                        "enum": ["cold", "hot", "rainy", "windy", "all"],
+                        "description": "Weather condition to filter by: cold (<50F), hot (>80F), rainy (precipitation>0), windy (>15mph), or all (show all conditions)"
+                    }
+                },
+                "required": ["team", "stat_type", "condition"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "analyze_schedule_performance",
+            "description": "Analyze team batting or pitching performance by schedule factors like day/night games, day of week, home/away, or opponent timezone.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "team": {
+                        "type": "string",
+                        "description": "Team abbreviation (e.g., 'NYY', 'LAD', 'BOS')"
+                    },
+                    "stat_type": {
+                        "type": "string",
+                        "enum": ["batting", "pitching"],
+                        "description": "Type of stats to analyze"
+                    },
+                    "factor": {
+                        "type": "string",
+                        "enum": ["day_of_week", "day_night", "home_away", "timezone"],
+                        "description": "Schedule factor to analyze: day_of_week, day_night (D/N games), home_away, or timezone (opponent timezone region)"
+                    }
+                },
+                "required": ["team", "stat_type", "factor"]
             }
         }
     }
@@ -293,6 +351,257 @@ def compare_players(player1: str, player2: str, stat_type: str, metrics: list[st
         conn.close()
 
 
+def analyze_weather_performance(team: str, stat_type: str, condition: str) -> str:
+    """Analyze team performance by weather conditions.
+
+    Args:
+        team: Team abbreviation (e.g., 'NYY', 'LAD')
+        stat_type: 'batting' or 'pitching'
+        condition: 'cold', 'hot', 'rainy', 'windy', or 'all'
+
+    Returns:
+        JSON string with performance breakdown by weather
+    """
+    conn = get_connection()
+    try:
+        # Build condition filter
+        if condition == "cold":
+            weather_filter = "g.temperature_f < 50"
+            condition_label = "Cold (<50°F)"
+        elif condition == "hot":
+            weather_filter = "g.temperature_f > 80"
+            condition_label = "Hot (>80°F)"
+        elif condition == "rainy":
+            weather_filter = "g.precipitation_in > 0"
+            condition_label = "Rainy"
+        elif condition == "windy":
+            weather_filter = "g.wind_speed_mph > 15"
+            condition_label = "Windy (>15 mph)"
+        else:
+            # 'all' - show breakdown by temperature buckets
+            weather_filter = "1=1"
+            condition_label = "All Conditions"
+
+        # Always filter to outdoor games only
+        base_filter = "g.is_outdoor = true AND g.temperature_f IS NOT NULL"
+
+        if stat_type == "batting":
+            query = f"""
+                SELECT
+                    CASE
+                        WHEN g.temperature_f < 50 THEN 'Cold (<50°F)'
+                        WHEN g.temperature_f >= 50 AND g.temperature_f <= 80 THEN 'Moderate (50-80°F)'
+                        WHEN g.temperature_f > 80 THEN 'Hot (>80°F)'
+                    END as temp_range,
+                    COUNT(*) as games,
+                    SUM(gb.AB) as total_AB,
+                    SUM(gb.H) as total_H,
+                    SUM(gb.HR) as total_HR,
+                    SUM(gb.RBI) as total_RBI,
+                    ROUND(SUM(gb.H) * 1.0 / NULLIF(SUM(gb.AB), 0), 3) as team_avg,
+                    ROUND(SUM(gb.R) * 1.0 / COUNT(*), 2) as runs_per_game
+                FROM game_batting gb
+                JOIN games g ON gb.game_id = g.game_id
+                WHERE gb.team = ? AND {base_filter}
+                {"AND " + weather_filter if condition != "all" else ""}
+                GROUP BY temp_range
+                ORDER BY games DESC
+            """
+        else:
+            query = f"""
+                SELECT
+                    CASE
+                        WHEN g.temperature_f < 50 THEN 'Cold (<50°F)'
+                        WHEN g.temperature_f >= 50 AND g.temperature_f <= 80 THEN 'Moderate (50-80°F)'
+                        WHEN g.temperature_f > 80 THEN 'Hot (>80°F)'
+                    END as temp_range,
+                    COUNT(*) as games,
+                    ROUND(SUM(gp.IP), 1) as total_IP,
+                    SUM(gp.SO) as total_K,
+                    SUM(gp.BB) as total_BB,
+                    SUM(gp.ER) as total_ER,
+                    ROUND(SUM(gp.ER) * 9.0 / NULLIF(SUM(gp.IP), 0), 2) as team_ERA,
+                    ROUND(SUM(gp.SO) * 1.0 / COUNT(*), 2) as k_per_game
+                FROM game_pitching gp
+                JOIN games g ON gp.game_id = g.game_id
+                WHERE gp.team = ? AND {base_filter}
+                {"AND " + weather_filter if condition != "all" else ""}
+                GROUP BY temp_range
+                ORDER BY games DESC
+            """
+
+        result = conn.execute(query, [team]).fetchdf()
+
+        if result.empty:
+            return json.dumps({
+                "error": f"No games found for {team} with condition '{condition}'. Make sure the team abbreviation is correct (e.g., NYY, LAD, BOS)."
+            })
+
+        records = result.to_dict(orient="records")
+
+        # Clean up NaN values
+        for record in records:
+            for key, value in record.items():
+                if isinstance(value, float) and (value != value):
+                    record[key] = None
+
+        return json.dumps({
+            "team": team,
+            "stat_type": stat_type,
+            "condition": condition_label,
+            "data": records
+        }, default=str)
+
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+    finally:
+        conn.close()
+
+
+def analyze_schedule_performance(team: str, stat_type: str, factor: str) -> str:
+    """Analyze team performance by schedule factors.
+
+    Args:
+        team: Team abbreviation (e.g., 'NYY', 'LAD')
+        stat_type: 'batting' or 'pitching'
+        factor: 'day_of_week', 'day_night', 'home_away', or 'timezone'
+
+    Returns:
+        JSON string with performance breakdown by schedule factor
+    """
+    conn = get_connection()
+    try:
+        # Determine grouping column
+        if factor == "day_of_week":
+            group_col = "g.day_of_week"
+            group_alias = "day"
+        elif factor == "day_night":
+            group_col = "g.day_night"
+            group_alias = "time"
+        elif factor == "home_away":
+            group_col = "CASE WHEN g.home_team = ? THEN 'Home' ELSE 'Away' END"
+            group_alias = "location"
+        elif factor == "timezone":
+            group_col = """
+                CASE
+                    WHEN s.timezone IN ('America/New_York', 'America/Toronto', 'America/Detroit') THEN 'East'
+                    WHEN s.timezone = 'America/Chicago' THEN 'Central'
+                    WHEN s.timezone IN ('America/Denver', 'America/Phoenix') THEN 'Mountain'
+                    WHEN s.timezone = 'America/Los_Angeles' THEN 'West'
+                    ELSE 'Unknown'
+                END
+            """
+            group_alias = "opponent_timezone"
+        else:
+            return json.dumps({"error": f"Unknown factor: {factor}"})
+
+        # For home_away, we need an extra parameter
+        params = [team]
+        if factor == "home_away":
+            params = [team, team]  # One for the CASE, one for the WHERE
+
+        if stat_type == "batting":
+            if factor == "timezone":
+                # For timezone, we look at opponent's stadium timezone
+                query = f"""
+                    SELECT
+                        {group_col} as {group_alias},
+                        COUNT(*) as games,
+                        SUM(gb.AB) as total_AB,
+                        SUM(gb.H) as total_H,
+                        SUM(gb.HR) as total_HR,
+                        ROUND(SUM(gb.H) * 1.0 / NULLIF(SUM(gb.AB), 0), 3) as team_avg,
+                        ROUND(SUM(gb.R) * 1.0 / COUNT(*), 2) as runs_per_game
+                    FROM game_batting gb
+                    JOIN games g ON gb.game_id = g.game_id
+                    JOIN stadiums s ON (
+                        CASE WHEN g.home_team = gb.team THEN g.away_team ELSE g.home_team END
+                    ) = s.team_abbr
+                    WHERE gb.team = ?
+                    GROUP BY {group_alias}
+                    ORDER BY games DESC
+                """
+            else:
+                query = f"""
+                    SELECT
+                        {group_col} as {group_alias},
+                        COUNT(*) as games,
+                        SUM(gb.AB) as total_AB,
+                        SUM(gb.H) as total_H,
+                        SUM(gb.HR) as total_HR,
+                        ROUND(SUM(gb.H) * 1.0 / NULLIF(SUM(gb.AB), 0), 3) as team_avg,
+                        ROUND(SUM(gb.R) * 1.0 / COUNT(*), 2) as runs_per_game
+                    FROM game_batting gb
+                    JOIN games g ON gb.game_id = g.game_id
+                    WHERE gb.team = ?
+                    GROUP BY {group_alias}
+                    ORDER BY games DESC
+                """
+        else:
+            if factor == "timezone":
+                query = f"""
+                    SELECT
+                        {group_col} as {group_alias},
+                        COUNT(*) as games,
+                        ROUND(SUM(gp.IP), 1) as total_IP,
+                        SUM(gp.SO) as total_K,
+                        SUM(gp.ER) as total_ER,
+                        ROUND(SUM(gp.ER) * 9.0 / NULLIF(SUM(gp.IP), 0), 2) as team_ERA,
+                        ROUND(SUM(gp.SO) * 1.0 / COUNT(*), 2) as k_per_game
+                    FROM game_pitching gp
+                    JOIN games g ON gp.game_id = g.game_id
+                    JOIN stadiums s ON (
+                        CASE WHEN g.home_team = gp.team THEN g.away_team ELSE g.home_team END
+                    ) = s.team_abbr
+                    WHERE gp.team = ?
+                    GROUP BY {group_alias}
+                    ORDER BY games DESC
+                """
+            else:
+                query = f"""
+                    SELECT
+                        {group_col} as {group_alias},
+                        COUNT(*) as games,
+                        ROUND(SUM(gp.IP), 1) as total_IP,
+                        SUM(gp.SO) as total_K,
+                        SUM(gp.ER) as total_ER,
+                        ROUND(SUM(gp.ER) * 9.0 / NULLIF(SUM(gp.IP), 0), 2) as team_ERA,
+                        ROUND(SUM(gp.SO) * 1.0 / COUNT(*), 2) as k_per_game
+                    FROM game_pitching gp
+                    JOIN games g ON gp.game_id = g.game_id
+                    WHERE gp.team = ?
+                    GROUP BY {group_alias}
+                    ORDER BY games DESC
+                """
+
+        result = conn.execute(query, params).fetchdf()
+
+        if result.empty:
+            return json.dumps({
+                "error": f"No games found for {team}. Make sure the team abbreviation is correct (e.g., NYY, LAD, BOS)."
+            })
+
+        records = result.to_dict(orient="records")
+
+        # Clean up NaN values
+        for record in records:
+            for key, value in record.items():
+                if isinstance(value, float) and (value != value):
+                    record[key] = None
+
+        return json.dumps({
+            "team": team,
+            "stat_type": stat_type,
+            "factor": factor,
+            "data": records
+        }, default=str)
+
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+    finally:
+        conn.close()
+
+
 def execute_tool(name: str, arguments: str) -> str:
     """Execute a tool by name with the given arguments.
 
@@ -321,6 +630,18 @@ def execute_tool(name: str, arguments: str) -> str:
             player2=args.get("player2", ""),
             stat_type=args.get("stat_type", "batting"),
             metrics=args.get("metrics", [])
+        )
+    elif name == "analyze_weather_performance":
+        return analyze_weather_performance(
+            team=args.get("team", ""),
+            stat_type=args.get("stat_type", "batting"),
+            condition=args.get("condition", "all")
+        )
+    elif name == "analyze_schedule_performance":
+        return analyze_schedule_performance(
+            team=args.get("team", ""),
+            stat_type=args.get("stat_type", "batting"),
+            factor=args.get("factor", "day_night")
         )
     else:
         return json.dumps({"error": f"Unknown tool: {name}"})

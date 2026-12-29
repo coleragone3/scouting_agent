@@ -38,7 +38,7 @@ Ask questions like you would to a baseball expert. No SQL knowledge required.
 ```
 "Who had more WAR, Judge or Ohtani?"
 "List the top 5 pitchers by strikeouts"
-"Compare Mookie Betts and Trea Turner"
+"How do the Yankees hit in cold weather?"
 ```
 
 </td>
@@ -58,10 +58,12 @@ posting an OPS of 1.159 and 10.6 WAR.
 <td width="50%">
 
 ### 🔧 Flexible Tools
-The agent uses three tools to answer any question:
+The agent uses five tools to answer any question:
 - **fetch_player_stats** - Look up a specific player
 - **run_sql** - Complex queries and leaderboards
 - **compare_players** - Side-by-side comparisons
+- **analyze_weather_performance** - Stats by weather
+- **analyze_schedule_performance** - Stats by schedule
 
 </td>
 <td width="50%">
@@ -70,8 +72,32 @@ The agent uses three tools to answer any question:
 Data is cached in DuckDB after first download. Subsequent queries are instant.
 
 ```
-First run:  ~60s (downloading)
+First run:  ~3-5 min (with weather data)
 After:      <1s  (cached locally)
+```
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+### 🌡️ Weather Analysis
+Analyze team performance by weather conditions.
+
+```
+"Do the Red Sox hit better in cold weather?"
+"How does team pitching change in hot games?"
+```
+
+</td>
+<td width="50%">
+
+### 📅 Schedule Insights
+Understand patterns by day/night, day of week, or timezone.
+
+```
+"Do the Dodgers perform better in day games?"
+"How do the Astros do against West Coast teams?"
 ```
 
 </td>
@@ -176,6 +202,44 @@ Agent: The top 5 position players by WAR in 2024:
 </details>
 
 <details>
+<summary><b>🌡️ Weather Analysis</b></summary>
+
+```
+You: How did the Yankees hit in cold weather games in 2024?
+
+Agent: In cold weather games (<50°F), the Yankees batting:
+
+Condition          Games   AVG    HR   Runs/Game
+Cold (<50°F)       18      .241   22   4.2
+Moderate (50-80°F) 102     .258   156  5.1
+Hot (>80°F)        24      .272   38   5.8
+
+The Yankees hit noticeably better in warmer weather, with
+batting average improving from .241 in cold games to .272
+in hot games, a 31-point difference.
+```
+
+</details>
+
+<details>
+<summary><b>📅 Schedule Patterns</b></summary>
+
+```
+You: Do the Dodgers perform better in day games or night games?
+
+Agent: Dodgers 2024 batting by game time:
+
+Time     Games   AVG    HR   Runs/Game
+Day (D)  48      .267   82   5.4
+Night (N) 114    .251   152  4.8
+
+The Dodgers hit .267 in day games vs .251 in night games,
+scoring 0.6 more runs per game during the day.
+```
+
+</details>
+
+<details>
 <summary><b>🚫 Handling Limitations</b></summary>
 
 ```
@@ -195,7 +259,7 @@ My database only contains 2024 MLB regular season statistics.
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                        YOUR QUESTION                              │
-│            "Who led the AL in home runs in 2024?"                 │
+│      "How do the Yankees hit in cold weather games?"              │
 └────────────────────────────┬─────────────────────────────────────┘
                              ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -213,25 +277,36 @@ My database only contains 2024 MLB regular season statistics.
 ┌──────────────────────────────────────────────────────────────────┐
 │                        TOOLS (tools.py)                           │
 │                                                                   │
-│   ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐   │
-│   │ fetch_player │  │   run_sql    │  │   compare_players    │   │
-│   │    _stats    │  │  (read-only) │  │                      │   │
-│   └──────┬───────┘  └──────┬───────┘  └──────────┬───────────┘   │
-└──────────┼─────────────────┼────────────────────┼────────────────┘
-           └─────────────────┼────────────────────┘
+│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────────┐ │
+│  │fetch_player│ │  run_sql   │ │  compare   │ │analyze_weather │ │
+│  │  _stats    │ │ (read-only)│ │  _players  │ │ _performance   │ │
+│  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └───────┬────────┘ │
+│        │              │              │                │          │
+│        │   ┌──────────┴──────────────┴────────────────┘          │
+│        │   │          ┌────────────────────┐                     │
+│        │   │          │analyze_schedule    │                     │
+│        │   │          │  _performance      │                     │
+│        │   │          └─────────┬──────────┘                     │
+└────────┼───┼────────────────────┼────────────────────────────────┘
+         └───┴────────────────────┘
                              ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │                    DuckDB (data/scouting.db)                      │
 │                                                                   │
-│   📊 batting_stats    │   📊 pitching_stats                       │
-│   Name, Team, AVG,    │   Name, Team, ERA,                        │
-│   HR, RBI, WAR...     │   WHIP, K, WAR...                         │
+│   📊 batting_stats    │   📊 pitching_stats   │   🏟️ stadiums     │
+│   Name, Team, AVG,    │   Name, Team, ERA,    │   team, lat/lon,  │
+│   HR, RBI, WAR...     │   WHIP, K, WAR...     │   timezone, roof  │
+│                       │                       │                   │
+│   📅 games            │   ⚾ game_batting     │   ⚾ game_pitching │
+│   date, teams,        │   team stats per      │   team stats per  │
+│   weather, day/night  │   game                │   game            │
 └──────────────────────────────────────────────────────────────────┘
                              ▲
                              │ (cached after first download)
 ┌────────────────────────────┴─────────────────────────────────────┐
-│                      pybaseball (data source)                     │
-│                   batting_stats() • pitching_stats()              │
+│              DATA SOURCES                                         │
+│  pybaseball: batting/pitching stats, game logs, schedules         │
+│  Open-Meteo: historical weather (free API, no key required)       │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -249,10 +324,11 @@ scouting_agent/
 │   ├── agent.py            # LLM tool-calling loop
 │   ├── tools.py            # Tool definitions & implementations
 │   ├── db.py               # DuckDB setup & data loading
+│   ├── stadiums.py         # MLB stadium metadata (coords, timezone, roof)
 │   └── config.py           # Configuration
 │
 ├── 📁 tests/
-│   ├── questions.json      # 15 test questions
+│   ├── questions.json      # 20 test questions (incl. weather/schedule)
 │   └── eval.py             # Scoring script
 │
 ├── 📁 data/
@@ -289,6 +365,8 @@ python tests/eval.py -o results.json
 | Comparison | 4 | Head-to-head player comparisons |
 | Aggregation | 4 | Leaderboards and rankings |
 | Unanswerable | 2 | Graceful handling of data limitations |
+| Weather | 2 | Performance by temperature/conditions |
+| Schedule | 3 | Performance by day/night, timezone, etc. |
 
 ---
 
@@ -301,7 +379,9 @@ python tests/eval.py -o results.json
 | **No Minor Leagues** | MLB data only |
 | **No Playoffs** | Regular season stats |
 | **Name Matching** | Use full names ("Aaron Judge" not "Judge") |
-| **First Run** | ~60s to download data |
+| **First Run** | ~3-5 min to download data with weather |
+| **Weather Data** | Outdoor stadiums only (excludes domes/retractable roofs) |
+| **Game Stats** | Team totals per game, not individual player per-game |
 
 ---
 

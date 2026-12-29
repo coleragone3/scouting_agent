@@ -118,5 +118,45 @@
     "expected_type": "limitation",
     "expected_patterns": ["don't have|no data|can't|projection|only.*2024|future"],
     "notes": "Agent should note it only has 2024 data, no projections"
+  },
+  {
+    "id": 16,
+    "category": "weather",
+    "question": "How did the Yankees hit in cold weather games in 2024?",
+    "expected_type": "weather_analysis",
+    "expected_patterns": ["cold|<50|temperature", "NYY|Yankees", "avg|average|games"],
+    "notes": "Should use analyze_weather_performance tool and show cold weather batting stats"
+  },
+  {
+    "id": 17,
+    "category": "weather",
+    "question": "Did the Red Sox pitch better in hot or cold weather in 2024?",
+    "expected_type": "weather_analysis",
+    "expected_patterns": ["BOS|Red Sox", "ERA|runs|pitching", "cold|hot|temperature"],
+    "notes": "Should compare pitching performance across temperature ranges"
+  },
+  {
+    "id": 18,
+    "category": "schedule",
+    "question": "Do the Dodgers perform better in day games or night games?",
+    "expected_type": "schedule_analysis",
+    "expected_patterns": ["LAD|Dodgers", "day|night|D|N", "games|avg|runs"],
+    "notes": "Should use analyze_schedule_performance with day_night factor"
+  },
+  {
+    "id": 19,
+    "category": "schedule",
+    "question": "What day of the week do the Cubs hit best?",
+    "expected_type": "schedule_analysis",
+    "expected_patterns": ["CHC|Cubs", "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday", "avg|runs|batting"],
+    "notes": "Should analyze batting by day of week"
+  },
+  {
+    "id": 20,
+    "category": "schedule",
+    "question": "How do the Astros perform against West Coast teams compared to East Coast teams?",
+    "expected_type": "schedule_analysis",
+    "expected_patterns": ["HOU|Astros", "East|West|timezone", "avg|runs|ERA"],
+    "notes": "Should analyze performance by opponent timezone"
   }
 ]

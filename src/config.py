@@ -23,3 +23,6 @@ MODEL = "gpt-4o"
 
 # Maximum tool loop iterations (safety limit)
 MAX_ITERATIONS = 10
+
+# Weather API configuration (Open-Meteo - free, no API key required)
+WEATHER_API_BASE_URL = "https://archive-api.open-meteo.com/v1/archive"
