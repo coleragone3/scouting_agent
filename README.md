@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚾ Baseball Scouting Agent
+# Baseball Scouting Agent
 
 **An AI-powered assistant for MLB player statistics and scouting insights**
 
@@ -17,22 +17,22 @@
 
 *Ask questions in plain English. Get stats with citations.*
 
-[Getting Started](#-getting-started) •
-[Features](#-features) •
-[How It Works](#-how-it-works) •
-[Examples](#-examples)
+[Getting Started](#getting-started) |
+[Features](#features) |
+[How It Works](#how-it-works) |
+[Examples](#examples)
 
 </div>
 
 ---
 
-## ✨ Features
+## Features
 
 <table>
 <tr>
 <td width="50%">
 
-### 🗣️ Natural Language Queries
+### Natural Language Queries
 Ask questions like you would to a baseball expert. No SQL knowledge required.
 
 ```
@@ -44,7 +44,7 @@ Ask questions like you would to a baseball expert. No SQL knowledge required.
 </td>
 <td width="50%">
 
-### 📊 Cited Responses
+### Cited Responses
 Every answer includes specific numbers from the data, so you can trust the results.
 
 ```
@@ -57,7 +57,7 @@ posting an OPS of 1.159 and 10.6 WAR.
 <tr>
 <td width="50%">
 
-### 🔧 Flexible Tools
+### Flexible Tools
 The agent uses five tools to answer any question:
 - **fetch_player_stats** - Look up a specific player
 - **run_sql** - Complex queries and leaderboards
@@ -68,7 +68,7 @@ The agent uses five tools to answer any question:
 </td>
 <td width="50%">
 
-### ⚡ Fast Local Database
+### Fast Local Database
 Data is cached in DuckDB after first download. Subsequent queries are instant.
 
 ```
@@ -81,7 +81,7 @@ After:      <1s  (cached locally)
 <tr>
 <td width="50%">
 
-### 🌡️ Weather Analysis
+### Weather Analysis
 Analyze team performance by weather conditions.
 
 ```
@@ -92,7 +92,7 @@ Analyze team performance by weather conditions.
 </td>
 <td width="50%">
 
-### 📅 Schedule Insights
+### Schedule Insights
 Understand patterns by day/night, day of week, or timezone.
 
 ```
@@ -106,7 +106,7 @@ Understand patterns by day/night, day of week, or timezone.
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -144,19 +144,19 @@ python main.py
 
 ---
 
-## 💬 Examples
+## Examples
 
 <details>
-<summary><b>🔍 Player Lookup</b></summary>
+<summary><b>Player Lookup</b></summary>
 
 ```
 You: What was Shohei Ohtani's batting average in 2024?
 
 Agent: Shohei Ohtani hit .310 in 2024. He had an outstanding season with:
-• 54 home runs (most in NL)
-• 130 RBI
-• .390 OBP / .646 SLG / 1.036 OPS
-• 9.2 WAR
+- 54 home runs (most in NL)
+- 130 RBI
+- .390 OBP / .646 SLG / 1.036 OPS
+- 9.2 WAR
 
 This was his first season as a full-time DH after Tommy John surgery.
 ```
@@ -164,7 +164,7 @@ This was his first season as a full-time DH after Tommy John surgery.
 </details>
 
 <details>
-<summary><b>⚔️ Player Comparison</b></summary>
+<summary><b>Player Comparison</b></summary>
 
 ```
 You: Compare Aaron Judge and Shohei Ohtani in 2024
@@ -185,7 +185,7 @@ had historically great seasons. Judge won AL MVP; Ohtani won NL MVP.
 </details>
 
 <details>
-<summary><b>📈 Leaderboards</b></summary>
+<summary><b>Leaderboards</b></summary>
 
 ```
 You: Who were the top 5 players by WAR in 2024?
@@ -202,17 +202,17 @@ Agent: The top 5 position players by WAR in 2024:
 </details>
 
 <details>
-<summary><b>🌡️ Weather Analysis</b></summary>
+<summary><b>Weather Analysis</b></summary>
 
 ```
 You: How did the Yankees hit in cold weather games in 2024?
 
-Agent: In cold weather games (<50°F), the Yankees batting:
+Agent: In cold weather games (<50F), the Yankees batting:
 
 Condition          Games   AVG    HR   Runs/Game
-Cold (<50°F)       18      .241   22   4.2
-Moderate (50-80°F) 102     .258   156  5.1
-Hot (>80°F)        24      .272   38   5.8
+Cold (<50F)        18      .241   22   4.2
+Moderate (50-80F)  102     .258   156  5.1
+Hot (>80F)         24      .272   38   5.8
 
 The Yankees hit noticeably better in warmer weather, with
 batting average improving from .241 in cold games to .272
@@ -222,7 +222,7 @@ in hot games, a 31-point difference.
 </details>
 
 <details>
-<summary><b>📅 Schedule Patterns</b></summary>
+<summary><b>Schedule Patterns</b></summary>
 
 ```
 You: Do the Dodgers perform better in day games or night games?
@@ -240,7 +240,7 @@ scoring 0.6 more runs per game during the day.
 </details>
 
 <details>
-<summary><b>🚫 Handling Limitations</b></summary>
+<summary><b>Handling Limitations</b></summary>
 
 ```
 You: How did Mike Trout perform in college?
@@ -254,95 +254,97 @@ My database only contains 2024 MLB regular season statistics.
 
 ---
 
-## 🏗️ How It Works
+## How It Works
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│                        YOUR QUESTION                              │
-│      "How do the Yankees hit in cold weather games?"              │
-└────────────────────────────┬─────────────────────────────────────┘
-                             ▼
-┌──────────────────────────────────────────────────────────────────┐
-│                     AGENT LOOP (agent.py)                         │
-│  ┌────────────────────────────────────────────────────────────┐  │
-│  │  while not done:                                            │  │
-│  │    response = openai.chat(messages, tools)                  │  │
-│  │    if tool_calls:                                           │  │
-│  │      execute tools → append results                         │  │
-│  │    else:                                                    │  │
-│  │      return final answer ✓                                  │  │
-│  └────────────────────────────────────────────────────────────┘  │
-└────────────────────────────┬─────────────────────────────────────┘
-                             ▼
-┌──────────────────────────────────────────────────────────────────┐
-│                        TOOLS (tools.py)                           │
-│                                                                   │
-│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────────┐ │
-│  │fetch_player│ │  run_sql   │ │  compare   │ │analyze_weather │ │
-│  │  _stats    │ │ (read-only)│ │  _players  │ │ _performance   │ │
-│  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └───────┬────────┘ │
-│        │              │              │                │          │
-│        │   ┌──────────┴──────────────┴────────────────┘          │
-│        │   │          ┌────────────────────┐                     │
-│        │   │          │analyze_schedule    │                     │
-│        │   │          │  _performance      │                     │
-│        │   │          └─────────┬──────────┘                     │
-└────────┼───┼────────────────────┼────────────────────────────────┘
-         └───┴────────────────────┘
-                             ▼
-┌──────────────────────────────────────────────────────────────────┐
-│                    DuckDB (data/scouting.db)                      │
-│                                                                   │
-│   📊 batting_stats    │   📊 pitching_stats   │   🏟️ stadiums     │
-│   Name, Team, AVG,    │   Name, Team, ERA,    │   team, lat/lon,  │
-│   HR, RBI, WAR...     │   WHIP, K, WAR...     │   timezone, roof  │
-│                       │                       │                   │
-│   📅 games            │   ⚾ game_batting     │   ⚾ game_pitching │
-│   date, teams,        │   team stats per      │   team stats per  │
-│   weather, day/night  │   game                │   game            │
-└──────────────────────────────────────────────────────────────────┘
-                             ▲
-                             │ (cached after first download)
-┌────────────────────────────┴─────────────────────────────────────┐
-│              DATA SOURCES                                         │
-│  pybaseball: batting/pitching stats, game logs, schedules         │
-│  Open-Meteo: historical weather (free API, no key required)       │
-└──────────────────────────────────────────────────────────────────┘
++------------------------------------------------------------------+
+|                        YOUR QUESTION                              |
+|      "How do the Yankees hit in cold weather games?"              |
++----------------------------+-------------------------------------+
+                             |
+                             v
++------------------------------------------------------------------+
+|                     AGENT LOOP (agent.py)                         |
+|  +------------------------------------------------------------+  |
+|  |  while not done:                                            |  |
+|  |    response = openai.chat(messages, tools)                  |  |
+|  |    if tool_calls:                                           |  |
+|  |      execute tools -> append results                        |  |
+|  |    else:                                                    |  |
+|  |      return final answer                                    |  |
+|  +------------------------------------------------------------+  |
++----------------------------+-------------------------------------+
+                             |
+                             v
++------------------------------------------------------------------+
+|                        TOOLS (tools.py)                           |
+|                                                                   |
+|  +------------+ +------------+ +------------+ +----------------+  |
+|  |fetch_player| |  run_sql   | |  compare   | |analyze_weather |  |
+|  |  _stats    | | (read-only)| |  _players  | | _performance   |  |
+|  +-----+------+ +-----+------+ +-----+------+ +-------+--------+  |
+|        |              |              |                |           |
+|        |   +----------+--------------+----------------+           |
+|        |   |          +--------------------+                      |
+|        |   |          |analyze_schedule    |                      |
+|        |   |          |  _performance      |                      |
+|        |   |          +---------+----------+                      |
++--------+---+--------------------+--------------------------------+
+         |                        |
+         v                        v
++------------------------------------------------------------------+
+|                    DuckDB (data/scouting.db)                      |
+|                                                                   |
+|   batting_stats       |   pitching_stats    |   stadiums          |
+|   Name, Team, AVG,    |   Name, Team, ERA,  |   team, lat/lon,    |
+|   HR, RBI, WAR...     |   WHIP, K, WAR...   |   timezone, roof    |
+|                       |                     |                     |
+|   games               |   game_batting      |   game_pitching     |
+|   date, teams,        |   team stats per    |   team stats per    |
+|   weather, day/night  |   game              |   game              |
++------------------------------------------------------------------+
+                             ^
+                             | (cached after first download)
++----------------------------+-------------------------------------+
+|              DATA SOURCES                                         |
+|  pybaseball: batting/pitching stats, game logs, schedules         |
+|  Open-Meteo: historical weather (free API, no key required)       |
++------------------------------------------------------------------+
 ```
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 scouting_agent/
-├── 📄 main.py              # CLI entry point
-├── 📄 requirements.txt     # Dependencies
-├── 📄 .env.example         # API key template
-│
-├── 📁 src/
-│   ├── agent.py            # LLM tool-calling loop
-│   ├── tools.py            # Tool definitions & implementations
-│   ├── db.py               # DuckDB setup & data loading
-│   ├── stadiums.py         # MLB stadium metadata (coords, timezone, roof)
-│   └── config.py           # Configuration
-│
-├── 📁 tests/
-│   ├── questions.json      # 20 test questions (incl. weather/schedule)
-│   └── eval.py             # Scoring script
-│
-├── 📁 data/
-│   └── scouting.db         # DuckDB database (gitignored)
-│
-└── 📁 assets/
-    └── demo.svg            # Animated demo for README
+|-- main.py              # CLI entry point
+|-- requirements.txt     # Dependencies
+|-- .env.example         # API key template
+|
+|-- src/
+|   |-- agent.py         # LLM tool-calling loop
+|   |-- tools.py         # Tool definitions & implementations
+|   |-- db.py            # DuckDB setup & data loading
+|   |-- stadiums.py      # MLB stadium metadata (coords, timezone, roof)
+|   +-- config.py        # Configuration
+|
+|-- tests/
+|   |-- questions.json   # 20 test questions (incl. weather/schedule)
+|   +-- eval.py          # Scoring script
+|
+|-- data/
+|   +-- scouting.db      # DuckDB database (gitignored)
+|
++-- assets/
+    +-- demo.svg         # Animated demo for README
 ```
 
 ---
 
-## 🧪 Evaluation
+## Evaluation
 
-Run the test suite against 15 curated questions:
+Run the test suite against 20 curated questions:
 
 ```bash
 # Full evaluation
@@ -370,7 +372,7 @@ python tests/eval.py -o results.json
 
 ---
 
-## ⚠️ Limitations
+## Limitations
 
 | Limitation | Details |
 |------------|---------|
@@ -385,13 +387,13 @@ python tests/eval.py -o results.json
 
 ---
 
-## 🛠️ Design Decisions
+## Design Decisions
 
 <details>
 <summary><b>Why DuckDB instead of querying pybaseball directly?</b></summary>
 
 - pybaseball makes HTTP requests on every call (slow, rate-limited)
-- DuckDB is embedded—no server needed
+- DuckDB is embedded - no server needed
 - SQL gives the LLM flexible querying power
 - Data persists across runs
 
@@ -400,7 +402,7 @@ python tests/eval.py -o results.json
 <details>
 <summary><b>Why a manual tool loop instead of LangChain?</b></summary>
 
-- The loop is ~30 lines of code—easy to understand and debug
+- The loop is ~30 lines of code - easy to understand and debug
 - No framework dependencies to manage
 - Full control over error handling and retries
 - Easier to explain in an interview setting
@@ -409,15 +411,15 @@ python tests/eval.py -o results.json
 
 ---
 
-## 📜 License
+## License
 
-MIT © 2024
+MIT 2024
 
 ---
 
 <div align="center">
 
-**Built with** ⚾ **by a baseball fan**
+**Built by a baseball fan**
 
 *Data provided by [pybaseball](https://github.com/jldbc/pybaseball) via Baseball Reference and Baseball Savant*
 
